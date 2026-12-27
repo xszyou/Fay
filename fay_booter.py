@@ -133,11 +133,12 @@ class DeviceInputListener(Recorder):
         super().__init__(fei)
         self.__running = True
         self.streamCache = None
-        self.thread = MyThread(target=self.run)
-        self.thread.start()  #启动远程音频输入设备监听线程
         self.username = 'User'
         self.isOutput = True
         self.deviceConnector = deviceConnector
+        #监听线程一启动就会用到上面的属性，所以必须最后启动，否则连接会随机被立即关闭
+        self.thread = MyThread(target=self.run)
+        self.thread.start()  #启动远程音频输入设备监听线程
 
     def run(self):
         #启动ngork
