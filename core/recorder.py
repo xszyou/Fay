@@ -8,6 +8,7 @@ from queue import Queue
 
 from asr.ali_nls import ALiNls
 from asr.funasr import FunASR
+from asr.sensevoice_local import SenseVoiceLocal
 from core import wsa_server
 from scheduler.thread_manager import MyThread
 from utils import util
@@ -60,7 +61,42 @@ class Recorder:
             asrcli = ALiNls(self.username)
         elif self.ASRMode == "funasr" or self.ASRMode == "sensevoice":
             asrcli = FunASR(self.username)
+        elif self.ASRMode == "sensevoice_local":
+            asrcli = SenseVoiceLocal(self.username)
         return asrcli
+
+    def __create_vad(self):
+        """sensevoice_local 用人声检测断句，其他模式仍按音量断句"""
+        if self.ASRMode != "sensevoice_local":
+            return None
+        try:
+            from asr.silero_vad import SileroVad
+            return SileroVad()
+        except Exception as e:
+            util.printInfo(1, self.username, f"[!] 人声检测不可用，改为按音量断句: {e}")
+            return None
+
+    def __get_release(self, vad):
+        """停顿多少秒算说完"""
+        if vad is None:
+            return _RELEASE
+        try:
+            return min(3.0, max(0.3, float(cfg.sensevoice_pause or 0.7)))
+        except ValueError:
+            return 0.7
+
+    def __get_history_size(self, vad, data):
+        """保留多少块激活前的音频。人声检测要听到约 0.2 秒才能确定，远程设备每块又较短，所以按 0.6 秒计算"""
+        if vad is None:
+            return 10
+        return max(10, int(0.6 * self.sample_rate * self.channels * 2 / len(data)))
+
+    #转为 16kHz 单声道，ASR 与人声检测都用这个格式
+    def __to_mono_16k(self, data):
+        mono_data = self.__process_audio_data(data, self.channels)
+        if self.sample_rate != 16000:
+            mono_data = self._resample_audio(mono_data, self.sample_rate, 16000)
+        return mono_data
 
     def save_buffer_to_file(self, buffer):
         temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".wav", dir="cache_data")
@@ -95,7 +131,7 @@ class Recorder:
         self.__processing = True
         t = time.time()
         tm = time.time()
-        if self.ASRMode == "funasr"  or self.ASRMode == "sensevoice":
+        if self.ASRMode in ("funasr", "sensevoice", "sensevoice_local"):
             file_url = self.save_buffer_to_file(audio_data)
             self.__aLiNls.send_url(file_url)
         
@@ -238,6 +274,7 @@ class Recorder:
                 print(e)
                 util.printInfo(1, self.username, "请检查设备是否有误，再重新启动!")
                 return
+        vad = self.__create_vad()
         isSpeaking = False
         last_mute_time = time.time() #用户上次说话完话的时刻，用于VAD的开始判断（也会影响fay说完话到收听用户说话的时间间隔） 
         last_speaking_time = time.time()#用户上次说话的时刻，用于VAD的结束判断
@@ -273,12 +310,14 @@ class Recorder:
             #     can_listen = False
 
             if can_listen == False:#掉弃录音
+                if vad is not None:
+                    vad.reset()
                 data = None
                 continue
 
             #计算音量是否满足激活拾音
             level = audioop.rms(data, 2)
-            if len(self.__history_data) >= 10:#保存激活前的音频，以免信息掉失
+            if len(self.__history_data) >= self.__get_history_size(vad, data):#保存激活前的音频，以免信息掉失
                 self.__history_data.pop(0)
             if len(self.__history_level) >= 500:
                 self.__history_level.pop(0)
@@ -294,7 +333,11 @@ class Recorder:
            
             #用户正在说话，激活拾音
             try:
-                if percentage > self.__dynamic_threshold:
+                if vad is not None:
+                    has_voice = vad.is_speech(self.__to_mono_16k(data))
+                else:
+                    has_voice = percentage > self.__dynamic_threshold
+                if has_voice:
                     last_speaking_time = time.time() 
 
                     if not self.__processing and not isSpeaking and time.time() - last_mute_time > _ATTACK:
@@ -321,8 +364,10 @@ class Recorder:
                 else:#结束拾音
                     last_mute_time = time.time()
                     if isSpeaking:
-                        if time.time() - last_speaking_time > _RELEASE: 
+                        if time.time() - last_speaking_time > self.__get_release(vad):
                             isSpeaking = False
+                            if vad is not None:
+                                self.__history_data.clear() #避免上一句的结尾混进下一句
                             self.__aLiNls.end()
                             util.printInfo(1, self.username, "语音处理中...")
                             

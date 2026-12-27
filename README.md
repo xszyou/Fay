@@ -93,6 +93,17 @@ https://www.compshare.cn/images/compshareImage-1cft3sk9gvta?ytag=GPU_fay
 ### **个性化配置**
 + 根目录system.conf.bak 重命名为system.conf，并配置里面的内容
 
+### **本地语音（非必须）**
+识别用 SenseVoice 并用 Silero 按人声断句（CPU 即可），合成用 Kokoro（建议有 NVIDIA 显卡，只用 CPU 时一句约需 3 秒），都直接在 Fay 里运行，不联网、不需要 key，也不用另外启动服务。两个可以只用一个。
+```shell
+#Windows 有 NVIDIA 显卡、且要用 kokoro 时，先把 torch 换成显卡版（没有显卡或不用 kokoro 可跳过这两行）
+pip uninstall -y torch
+pip install torch --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements-local-voice.txt
+python scripts/download_voice_models.py
+```
+然后在 system.conf 里设置 `asr_mode = sensevoice_local`、`tts_module = kokoro`，重启 Fay，再到管理页面选择声音。
+
 ### **管理页面**
 + 浏览器访问 http://127.0.0.1:5000
 
@@ -130,3 +141,6 @@ qq467665317
 - [openclaw](https://github.com/openclaw/openclaw) - 提供记忆机制及skills设计的参考
 - [OpenAI Codex](https://github.com/openai/codex) - 提供稳定的工具调用能力的参考
 - [FunASR](https://github.com/modelscope/FunASR) - 提供语音识别（ASR）能力
+- [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) 与 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) - 提供本地语音识别能力
+- [Silero VAD](https://github.com/snakers4/silero-vad) - 提供人声检测能力
+- [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) - 提供本地语音合成能力

@@ -122,6 +122,12 @@ elif cfg.tts_module == 'volcano':
     from tts.volcano_tts import Speech
 
 
+elif cfg.tts_module == 'kokoro':
+
+
+    from tts.kokoro_tts import Speech
+
+
 else:
 
 

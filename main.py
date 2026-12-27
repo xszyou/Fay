@@ -287,6 +287,10 @@ if __name__ == '__main__':
     #启动阿里云asr
     if config_util.ASR_mode == "ali":
         ali_nls.start()
+    #预加载本地sensevoice
+    elif config_util.ASR_mode == "sensevoice_local":
+        from asr import sensevoice_local
+        MyThread(target=sensevoice_local.start).start()
 
     #启动http服务器
     flask_server.start()

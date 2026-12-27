@@ -1,0 +1,5 @@
+#asr_mode=sensevoice_local
+sherpa-onnx>=2.0.4
+#tts_module=kokoro
+kokoro>=0.9.4
+misaki[zh]>=0.9.4

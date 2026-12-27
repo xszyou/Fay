@@ -91,6 +91,9 @@ volcano_tts_appid = None
 volcano_tts_access_token = None
 volcano_tts_cluster = None
 volcano_tts_voice_type = None
+sensevoice_language = None
+sensevoice_pause = None
+kokoro_speed = None
 start_mode = None
 fay_url = None
 system_conf_path = None
@@ -328,6 +331,9 @@ def load_config(force_reload=False):
     global volcano_tts_access_token
     global volcano_tts_cluster
     global volcano_tts_voice_type
+    global sensevoice_language
+    global sensevoice_pause
+    global kokoro_speed
     global start_mode
     global fay_url
     global use_bionic_memory
@@ -552,6 +558,9 @@ def load_config(force_reload=False):
     volcano_tts_access_token = system_config.get('key', 'volcano_tts_access_token', fallback=None)
     volcano_tts_cluster = system_config.get('key', 'volcano_tts_cluster', fallback=None)
     volcano_tts_voice_type = system_config.get('key', 'volcano_tts_voice_type', fallback=None)
+    sensevoice_language = system_config.get('key', 'sensevoice_language', fallback='zh')
+    sensevoice_pause = system_config.get('key', 'sensevoice_pause', fallback='0.7')
+    kokoro_speed = system_config.get('key', 'kokoro_speed', fallback='1.0')
 
     # 读取 Embedding API 配置（base_url 可单独配置，未配置则复用 LLM）
     embedding_api_model = system_config.get('key', 'embedding_api_model', fallback='BAAI/bge-large-zh-v1.5')
@@ -611,6 +620,9 @@ def load_config(force_reload=False):
         'volcano_tts_access_token': volcano_tts_access_token,
         'volcano_tts_cluster': volcano_tts_cluster,
         'volcano_tts_voice_type': volcano_tts_voice_type,
+        'sensevoice_language': sensevoice_language,
+        'sensevoice_pause': sensevoice_pause,
+        'kokoro_speed': kokoro_speed,
 
         'start_mode': start_mode,
         'fay_url': fay_url,

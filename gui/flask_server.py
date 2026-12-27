@@ -566,6 +566,10 @@ def api_get_data():
             ]
             send_voice_list = {"voiceList": voice_list}
             wsa_server.get_web_instance().add_cmd(send_voice_list)
+        elif config_util.tts_module == 'kokoro':
+            from tts import kokoro_tts
+            voice_list = kokoro_tts.get_voice_list()
+            wsa_server.get_web_instance().add_cmd({"voiceList": voice_list})
 
         else:
             voice_list = tts_voice.get_voice_list()

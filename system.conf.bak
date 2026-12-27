@@ -1,11 +1,16 @@
 
 [key]
-#funasr / ali / sensevoice
+#funasr / ali / sensevoice / sensevoice_local
+#sensevoice_local：直接在fay里用cpu识别，不用另外启动服务，见README.md的“本地语音”
 #建议使用funasr,请依照asr/funasr/README>md的说明启动
 asr_mode = funasr
 #ASR二选一（需要运行fay/test/funasr服务）集成达摩院asr项目、感谢中科大脑算法工程师张聪聪提供集成代码
 local_asr_ip=127.0.0.1
 local_asr_port=10197
+#仅sensevoice_local使用：zh、en、yue、ja、ko、auto。zh下也能听懂其他语言，且最不容易把杂音当成说话
+sensevoice_language=zh
+#仅sensevoice_local使用：停顿多少秒算说完，0.3到3。太短会把一句话拆开，太长回答会变慢
+sensevoice_pause=0.7
 
 # ASR二选一（第1次运行建议用这个，免费3个月）， 阿里云 实时语音识别 服务密钥（必须）https://ai.aliyun.com/nls/trans
 ali_nls_key_id=
@@ -14,7 +19,7 @@ ali_nls_app_key=
 
 
 
-#tts类型（切换请重新选择所需要的声音）azure、ali、gptsovits、volcano、gptsovits_v3
+#tts类型（切换请重新选择所需要的声音）azure、ali、gptsovits、volcano、gptsovits_v3、kokoro（本地合成，见README.md的“本地语音”）
 tts_module=ali
 
 # 微软 文字转语音 服务密钥（非必须，使用可产生不同情绪的音频）https://azure.microsoft.com/zh-cn/services/cognitive-services/text-to-speech/
@@ -32,6 +37,9 @@ volcano_tts_access_token=
 volcano_tts_cluster=volcano_tts
 #可为空，为空时读取选择的音色
 volcano_tts_voice_type=
+
+#仅kokoro使用：语速，0.5到2，1为正常
+kokoro_speed=1.0
 
 #key
 #小模型（日常对话/工具编排使用）api key
